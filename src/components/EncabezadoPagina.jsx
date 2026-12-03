@@ -1,8 +1,20 @@
-export default function EncabezadoPagina({ titulo, descripcion }) {
+export default function EncabezadoPagina({
+  titulo,
+  subtitulo,
+  descripcion,
+  accion,
+}) {
+  const textoSecundario = subtitulo ?? descripcion;
+
   return (
     <header className="page-header">
-      <h1 className="page-title">{titulo}</h1>
-      <p className="page-description">{descripcion}</p>
+      <div className="page-header-text">
+        <h1 className="page-title">{titulo}</h1>
+        {textoSecundario && (
+          <p className="page-description">{textoSecundario}</p>
+        )}
+      </div>
+      {accion && <div className="page-header-action">{accion}</div>}
     </header>
   );
 }
