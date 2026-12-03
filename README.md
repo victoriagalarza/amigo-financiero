@@ -19,8 +19,9 @@ Aplicación web de finanzas personales que te ayuda a registrar tus ingresos y g
 6. [Funcionalidades principales](#-funcionalidades-principales)
 7. [Estructura del proyecto](#-estructura-del-proyecto)
 8. [Instalación y ejecución](#️-instalación-y-ejecución)
-9. [Capturas de pantalla](#-capturas-de-pantalla)
-10. [Conclusiones](#-conclusiones)
+9. [Diagrama de pantallas](#️-diagrama-de-pantallas)
+10. [Capturas de pantalla](#-capturas-de-pantalla)
+11. [Conclusiones](#-conclusiones)
 
 ---
 
@@ -112,7 +113,9 @@ En lugar de pedir toda la aplicación en un solo prompt, el desarrollo se dividi
 
 La aplicación se construyó de forma **incremental**: cada prompt partía del resultado del anterior y le agregaba una capa nueva (estructura → diseño → funcionalidad principal → metas → reportes → ajustes), con la instrucción explícita de conservar lo que ya existía.
 
-Al terminar cada fase se hicieron pruebas manuales antes de avanzar: validaciones del formulario, registro, edición y eliminación de movimientos, búsqueda y filtros, persistencia al recargar la página, abonos a metas, cambio de periodos en reportes, alertas de presupuesto y exportación a CSV. Además, cada prompt pedía al agente ejecutar `npm run build` para verificar que el proyecto compilara sin errores. Gracias a que los prompts eran específicos y detallados, cada fase funcionó correctamente sin necesidad de solicitar correcciones adicionales.
+Al terminar cada fase se hicieron pruebas manuales antes de avanzar: validaciones del formulario, registro, edición y eliminación de movimientos, búsqueda y filtros, persistencia al recargar la página, abonos a metas, cambio de periodos en reportes, alertas de presupuesto y exportación a CSV. Además, cada prompt pedía al agente ejecutar `npm run build` para verificar que el proyecto compilara sin errores.
+
+Al revisar la aplicación en el celular se detectaron detalles de diseño en la vista móvil, por lo que se le pidió al agente una iteración adicional para corregir el diseño responsivo.
 
 ---
 
@@ -163,8 +166,10 @@ Al terminar cada fase se hicieron pruebas manuales antes de avanzar: validacione
 ```
 amigo-financiero/
 ├── docs/
-│   ├── capturas/          # Capturas de pantalla para el README
-│   └── prompts.md         # Prompts completos usados con la IA
+│   ├── capturas/                        # Capturas de pantalla para el README
+│   ├── amigo-financiero-diagrama.drawio # Diagrama editable
+│   ├── diagrama.png                     # Diagrama exportado
+│   └── prompts.md                       # Prompts completos usados con la IA
 ├── public/
 ├── src/
 │   ├── components/        # Componentes reutilizables
@@ -250,6 +255,16 @@ npm run preview   # Sirve localmente la versión de producción
 
 ### Despliegue
 El proyecto está desplegado en **Vercel** con la configuración predeterminada para Vite (`npm run build` y salida en `dist`). El archivo `vercel.json` redirige todas las rutas a `index.html` para que la navegación de React Router funcione al recargar la página.
+
+---
+
+## 🗺️ Diagrama de pantallas
+
+El siguiente diagrama muestra cómo funciona la aplicación: las pantallas, la navegación entre ellas, las acciones del usuario, los formularios y modales, y cómo entran y salen los datos a través del estado global y `localStorage`.
+
+![Diagrama de funcionamiento de pantallas](docs/diagrama.png)
+
+Archivo editable: [`docs/amigo-financiero-diagrama.drawio`](docs/amigo-financiero-diagrama.drawio) (se abre en [app.diagrams.net](https://app.diagrams.net)).
 
 ---
 
