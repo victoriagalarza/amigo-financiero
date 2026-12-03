@@ -118,7 +118,7 @@ export function FinanzasProvider({ children }) {
         meta.id === id
           ? {
               ...meta,
-              montoAhorrado: meta.montoAhorrado + cantidad,
+              montoAhorrado: Number((meta.montoAhorrado + cantidad).toFixed(2)),
             }
           : meta
       )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,13 +9,13 @@ import {
   Tag,
   FileText,
   SearchX,
-  AlertTriangle,
 } from 'lucide-react';
 import { useFinanzas } from '../context/FinanzasContext';
 import { obtenerCategoria } from '../data/categorias';
 import { formatearFecha, formatearMoneda } from '../utils/formato';
 import EncabezadoPagina from '../components/EncabezadoPagina';
 import EstadoVacio from '../components/EstadoVacio';
+import ModalConfirmacion from '../components/ModalConfirmacion';
 
 export default function DetalleMovimiento() {
   const { id } = useParams();
@@ -24,17 +24,6 @@ export default function DetalleMovimiento() {
   const [mostrarModalEliminar, setMostrarModalEliminar] = useState(false);
 
   const movimiento = movimientos.find((mov) => mov.id === id);
-
-  useEffect(() => {
-    if (!mostrarModalEliminar) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setMostrarModalEliminar(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mostrarModalEliminar]);
 
   if (!movimiento) {
     return (
@@ -151,48 +140,12 @@ export default function DetalleMovimiento() {
         </div>
       </article>
 
-      {mostrarModalEliminar && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setMostrarModalEliminar(false)}
-        >
-          <div
-            className="card modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-eliminar-titulo"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-icon-danger" aria-hidden="true">
-              <AlertTriangle size={26} />
-            </div>
-            <h2 id="modal-eliminar-titulo" className="modal-title">
-              Confirmar eliminación
-            </h2>
-            <p className="modal-message">
-              ¿Seguro que quieres eliminar este movimiento? Esta acción no se puede
-              deshacer.
-            </p>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setMostrarModalEliminar(false)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={confirmarEliminacion}
-              >
-                <Trash2 size={16} />
-                <span>Eliminar</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ModalConfirmacion
+        abierto={mostrarModalEliminar}
+        mensaje="¿Seguro que quieres eliminar este movimiento? Esta acción no se puede deshacer."
+        onConfirmar={confirmarEliminacion}
+        onCancelar={() => setMostrarModalEliminar(false)}
+      />
     </section>
   );
 }
