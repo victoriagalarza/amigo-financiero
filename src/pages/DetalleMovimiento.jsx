@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Pencil,
@@ -8,6 +9,7 @@ import {
   Tag,
   FileText,
   SearchX,
+  AlertTriangle,
 } from 'lucide-react';
 import { useFinanzas } from '../context/FinanzasContext';
 import { obtenerCategoria } from '../data/categorias';
@@ -17,8 +19,22 @@ import EstadoVacio from '../components/EstadoVacio';
 
 export default function DetalleMovimiento() {
   const { id } = useParams();
-  const { movimientos } = useFinanzas();
+  const navigate = useNavigate();
+  const { movimientos, eliminarMovimiento, mostrarToast } = useFinanzas();
+  const [mostrarModalEliminar, setMostrarModalEliminar] = useState(false);
+
   const movimiento = movimientos.find((mov) => mov.id === id);
+
+  useEffect(() => {
+    if (!mostrarModalEliminar) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMostrarModalEliminar(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mostrarModalEliminar]);
 
   if (!movimiento) {
     return (
@@ -44,6 +60,12 @@ export default function DetalleMovimiento() {
   );
   const IconoCategoria = categoriaInfo.icono;
   const esIngreso = movimiento.tipo === 'ingreso';
+
+  const confirmarEliminacion = () => {
+    eliminarMovimiento(movimiento.id);
+    mostrarToast('Movimiento eliminado', 'exito');
+    navigate('/historial');
+  };
 
   return (
     <section className="detail-page">
@@ -114,7 +136,11 @@ export default function DetalleMovimiento() {
             <Pencil size={17} />
             <span>Editar</span>
           </Link>
-          <button type="button" className="btn-danger-outline">
+          <button
+            type="button"
+            className="btn-danger-outline"
+            onClick={() => setMostrarModalEliminar(true)}
+          >
             <Trash2 size={17} />
             <span>Eliminar</span>
           </button>
@@ -124,6 +150,49 @@ export default function DetalleMovimiento() {
           </Link>
         </div>
       </article>
+
+      {mostrarModalEliminar && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setMostrarModalEliminar(false)}
+        >
+          <div
+            className="card modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-eliminar-titulo"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-icon-danger" aria-hidden="true">
+              <AlertTriangle size={26} />
+            </div>
+            <h2 id="modal-eliminar-titulo" className="modal-title">
+              Confirmar eliminación
+            </h2>
+            <p className="modal-message">
+              ¿Seguro que quieres eliminar este movimiento? Esta acción no se puede
+              deshacer.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setMostrarModalEliminar(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={confirmarEliminacion}
+              >
+                <Trash2 size={16} />
+                <span>Eliminar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

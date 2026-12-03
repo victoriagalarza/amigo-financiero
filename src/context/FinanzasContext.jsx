@@ -1,5 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { obtenerDatosEjemplo } from '../data/datosEjemplo';
+import Toast from '../components/Toast';
 
 const STORAGE_MOVIMIENTOS_KEY = 'amigo_financiero_movimientos';
 const STORAGE_METAS_KEY = 'amigo_financiero_metas';
@@ -21,14 +29,36 @@ export function FinanzasProvider({ children }) {
   const [movimientos, setMovimientos] = useState(() => {
     const ejemplo = obtenerDatosEjemplo().movimientos;
     const guardado = leerStorage(STORAGE_MOVIMIENTOS_KEY, null);
-    return guardado && guardado.length > 0 ? guardado : ejemplo;
+    return guardado !== null ? guardado : ejemplo;
   });
 
   const [metas, setMetas] = useState(() => {
     const ejemplo = obtenerDatosEjemplo().metas;
     const guardado = leerStorage(STORAGE_METAS_KEY, null);
-    return guardado && guardado.length > 0 ? guardado : ejemplo;
+    return guardado !== null ? guardado : ejemplo;
   });
+
+  const [toast, setToast] = useState(null);
+
+  const mostrarToast = useCallback((mensaje, tipo = 'exito') => {
+    setToast({
+      id: Date.now(),
+      mensaje,
+      tipo,
+    });
+  }, []);
+
+  const cerrarToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const temporizador = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+    return () => clearTimeout(temporizador);
+  }, [toast]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_MOVIMIENTOS_KEY, JSON.stringify(movimientos));
@@ -157,11 +187,13 @@ export function FinanzasProvider({ children }) {
     abonarMeta,
     eliminarMeta,
     restablecerDatos,
+    mostrarToast,
   };
 
   return (
     <FinanzasContext.Provider value={value}>
       {children}
+      <Toast toast={toast} onCerrar={cerrarToast} />
     </FinanzasContext.Provider>
   );
 }

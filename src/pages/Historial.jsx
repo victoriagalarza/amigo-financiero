@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Receipt } from 'lucide-react';
+import { Plus, Search, RotateCcw, SearchX } from 'lucide-react';
 import { useFinanzas } from '../context/FinanzasContext';
 import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO } from '../data/categorias';
 import {
@@ -12,17 +12,36 @@ import EncabezadoPagina from '../components/EncabezadoPagina';
 import ItemMovimiento from '../components/ItemMovimiento';
 import EstadoVacio from '../components/EstadoVacio';
 
+function normalizarTexto(texto) {
+  return String(texto || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export default function Historial() {
   const { movimientos } = useFinanzas();
   const [hoy] = useState(() => new Date());
 
-  const todasCategorias = useMemo(() => {
+  const [busqueda, setBusqueda] = useState('');
+  const [tipoFiltro, setTipoFiltro] = useState('todos');
+  const [categoriaFiltro, setCategoriaFiltro] = useState('todas');
+  const [mesFiltro, setMesFiltro] = useState('todos');
+  const [orden, setOrden] = useState('recientes');
+
+  const categoriasDisponibles = useMemo(() => {
+    if (tipoFiltro === 'ingreso') {
+      return CATEGORIAS_INGRESO.map((c) => c.nombre);
+    }
+    if (tipoFiltro === 'gasto') {
+      return CATEGORIAS_GASTO.map((c) => c.nombre);
+    }
     const nombres = new Set([
       ...CATEGORIAS_GASTO.map((c) => c.nombre),
       ...CATEGORIAS_INGRESO.map((c) => c.nombre),
     ]);
     return Array.from(nombres);
-  }, []);
+  }, [tipoFiltro]);
 
   const mesesDisponibles = useMemo(() => {
     const mapa = new Map();
@@ -38,11 +57,73 @@ export default function Historial() {
     return Array.from(mapa.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [movimientos]);
 
+  const handleCambiarTipo = (nuevoTipo) => {
+    setTipoFiltro(nuevoTipo);
+    setCategoriaFiltro('todas');
+  };
+
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setTipoFiltro('todos');
+    setCategoriaFiltro('todas');
+    setMesFiltro('todos');
+    setOrden('recientes');
+  };
+
+  const hayFiltrosActivos =
+    busqueda.trim() !== '' ||
+    tipoFiltro !== 'todos' ||
+    categoriaFiltro !== 'todas' ||
+    mesFiltro !== 'todos' ||
+    orden !== 'recientes';
+
+  const movimientosFiltrados = useMemo(() => {
+    const consulta = normalizarTexto(busqueda.trim());
+
+    const filtrados = movimientos.filter((mov) => {
+      if (tipoFiltro !== 'todos' && mov.tipo !== tipoFiltro) {
+        return false;
+      }
+      if (
+        categoriaFiltro !== 'todas' &&
+        mov.categoria !== categoriaFiltro
+      ) {
+        return false;
+      }
+      if (
+        mesFiltro !== 'todos' &&
+        (typeof mov.fecha !== 'string' || !mov.fecha.startsWith(mesFiltro))
+      ) {
+        return false;
+      }
+      if (consulta && !normalizarTexto(mov.descripcion).includes(consulta)) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtrados].sort((a, b) => {
+      if (orden === 'antiguos') {
+        return (a.fecha || '').localeCompare(b.fecha || '');
+      }
+      if (orden === 'mayor-monto') {
+        return (Number(b.monto) || 0) - (Number(a.monto) || 0);
+      }
+      if (orden === 'menor-monto') {
+        return (Number(a.monto) || 0) - (Number(b.monto) || 0);
+      }
+      return (b.fecha || '').localeCompare(a.fecha || '');
+    });
+  }, [movimientos, busqueda, tipoFiltro, categoriaFiltro, mesFiltro, orden]);
+
+  const agruparPorFecha = orden === 'recientes' || orden === 'antiguos';
+
   const gruposPorFecha = useMemo(() => {
+    if (!agruparPorFecha) return [];
     const grupos = [];
     const indicePorFecha = new Map();
 
-    for (const mov of movimientos) {
+    for (const mov of movimientosFiltrados) {
       const clave = mov.fecha || '';
       if (!indicePorFecha.has(clave)) {
         const grupo = {
@@ -57,12 +138,12 @@ export default function Historial() {
     }
 
     return grupos;
-  }, [movimientos, hoy]);
+  }, [movimientosFiltrados, agruparPorFecha, hoy]);
 
   const resumenMostrado = useMemo(() => {
     let totalIngresos = 0;
     let totalGastos = 0;
-    for (const mov of movimientos) {
+    for (const mov of movimientosFiltrados) {
       const monto = Number(mov.monto) || 0;
       if (mov.tipo === 'ingreso') {
         totalIngresos += monto;
@@ -71,11 +152,11 @@ export default function Historial() {
       }
     }
     return {
-      cantidad: movimientos.length,
+      cantidad: movimientosFiltrados.length,
       totalIngresos,
       totalGastos,
     };
-  }, [movimientos]);
+  }, [movimientosFiltrados]);
 
   return (
     <section className="history-page">
@@ -90,63 +171,101 @@ export default function Historial() {
         }
       />
 
-      {/* Barra superior de búsqueda y filtros (maquetación) */}
-      <div className="card filters-bar">
-        <div className="search-input-wrapper">
-          <Search size={18} className="search-input-icon" aria-hidden="true" />
-          <input
-            type="search"
-            placeholder="Buscar por descripción..."
-            aria-label="Buscar movimientos"
-            className="form-control search-input"
-          />
+      {/* Barra superior de búsqueda y filtros */}
+      <div className="card filters-container">
+        <div className="filters-bar">
+          <div className="search-input-wrapper">
+            <Search size={18} className="search-input-icon" aria-hidden="true" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por descripción..."
+              aria-label="Buscar movimientos"
+              className="form-control search-input"
+            />
+          </div>
+
+          <select
+            value={tipoFiltro}
+            onChange={(e) => handleCambiarTipo(e.target.value)}
+            aria-label="Filtrar por tipo"
+            className="form-control filter-select"
+          >
+            <option value="todos">Todos</option>
+            <option value="ingreso">Ingresos</option>
+            <option value="gasto">Gastos</option>
+          </select>
+
+          <select
+            value={categoriaFiltro}
+            onChange={(e) => setCategoriaFiltro(e.target.value)}
+            aria-label="Filtrar por categoría"
+            className="form-control filter-select"
+          >
+            <option value="todas">Todas las categorías</option>
+            {categoriasDisponibles.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={mesFiltro}
+            onChange={(e) => setMesFiltro(e.target.value)}
+            aria-label="Filtrar por mes"
+            className="form-control filter-select"
+          >
+            <option value="todos">Todos</option>
+            {mesesDisponibles.map(([clave, etiqueta]) => (
+              <option key={clave} value={clave}>
+                {etiqueta}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={orden}
+            onChange={(e) => setOrden(e.target.value)}
+            aria-label="Ordenar movimientos"
+            className="form-control filter-select"
+          >
+            <option value="recientes">Más recientes</option>
+            <option value="antiguos">Más antiguos</option>
+            <option value="mayor-monto">Monto mayor</option>
+            <option value="menor-monto">Monto menor</option>
+          </select>
         </div>
 
-        <select aria-label="Filtrar por tipo" className="form-control filter-select">
-          <option value="todos">Todos los tipos</option>
-          <option value="ingreso">Ingresos</option>
-          <option value="gasto">Gastos</option>
-        </select>
-
-        <select
-          aria-label="Filtrar por categoría"
-          className="form-control filter-select"
-        >
-          <option value="todas">Todas las categorías</option>
-          {todasCategorias.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-
-        <select aria-label="Filtrar por mes" className="form-control filter-select">
-          <option value="todos">Todos los meses</option>
-          {mesesDisponibles.map(([clave, etiqueta]) => (
-            <option key={clave} value={clave}>
-              {etiqueta}
-            </option>
-          ))}
-        </select>
-
-        <select aria-label="Ordenar movimientos" className="form-control filter-select">
-          <option value="recientes">Más recientes</option>
-          <option value="antiguos">Más antiguos</option>
-          <option value="mayor-monto">Mayor monto</option>
-          <option value="menor-monto">Menor monto</option>
-        </select>
+        <div className="filters-actions-row">
+          <button
+            type="button"
+            onClick={limpiarFiltros}
+            disabled={!hayFiltrosActivos}
+            className="btn-secondary btn-sm"
+          >
+            <RotateCcw size={15} />
+            <span>Limpiar filtros</span>
+          </button>
+        </div>
       </div>
 
-      {/* Lista agrupada por fecha */}
-      {gruposPorFecha.length === 0 ? (
+      {/* Lista de movimientos */}
+      {movimientosFiltrados.length === 0 ? (
         <EstadoVacio
-          icono={Receipt}
-          mensaje="No hay movimientos registrados"
-          descripcion="Cuando agregues tus ingresos y gastos aparecerán organizados por fecha."
-          textoBoton="Registrar movimiento"
-          rutaBoton="/registrar"
+          icono={SearchX}
+          mensaje="No se encontraron movimientos"
+          descripcion={
+            hayFiltrosActivos
+              ? 'Prueba cambiando o limpiando los filtros aplicados.'
+              : 'Cuando registres ingresos o gastos aparecerán aquí.'
+          }
+          textoBoton={hayFiltrosActivos ? 'Limpiar filtros' : 'Registrar movimiento'}
+          rutaBoton={hayFiltrosActivos ? undefined : '/registrar'}
+          onAccion={hayFiltrosActivos ? limpiarFiltros : undefined}
         />
-      ) : (
+      ) : agruparPorFecha ? (
         <div className="history-groups">
           {gruposPorFecha.map((grupo) => (
             <div key={grupo.fechaISO} className="history-date-group">
@@ -157,6 +276,12 @@ export default function Historial() {
                 ))}
               </div>
             </div>
+          ))}
+        </div>
+      ) : (
+        <div className="movements-stack">
+          {movimientosFiltrados.map((mov) => (
+            <ItemMovimiento key={mov.id} movimiento={mov} />
           ))}
         </div>
       )}
