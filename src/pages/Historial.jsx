@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search, RotateCcw, SearchX } from 'lucide-react';
 import { useFinanzas } from '../context/FinanzasContext';
 import { CATEGORIAS_GASTO, CATEGORIAS_INGRESO } from '../data/categorias';
@@ -21,11 +21,16 @@ function normalizarTexto(texto) {
 
 export default function Historial() {
   const { movimientos } = useFinanzas();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [hoy] = useState(() => new Date());
+
+  const categoriaQuery = searchParams.get('categoria');
 
   const [busqueda, setBusqueda] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState('todos');
-  const [categoriaFiltro, setCategoriaFiltro] = useState('todas');
+  const [categoriaFiltro, setCategoriaFiltro] = useState(
+    () => categoriaQuery || 'todas'
+  );
   const [mesFiltro, setMesFiltro] = useState('todos');
   const [orden, setOrden] = useState('recientes');
 
@@ -60,6 +65,18 @@ export default function Historial() {
   const handleCambiarTipo = (nuevoTipo) => {
     setTipoFiltro(nuevoTipo);
     setCategoriaFiltro('todas');
+    if (searchParams.has('categoria')) {
+      setSearchParams({});
+    }
+  };
+
+  const handleCambiarCategoria = (nuevaCategoria) => {
+    setCategoriaFiltro(nuevaCategoria);
+    if (nuevaCategoria === 'todas') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ categoria: nuevaCategoria });
+    }
   };
 
   const limpiarFiltros = () => {
@@ -68,6 +85,9 @@ export default function Historial() {
     setCategoriaFiltro('todas');
     setMesFiltro('todos');
     setOrden('recientes');
+    if (searchParams.has('categoria')) {
+      setSearchParams({});
+    }
   };
 
   const hayFiltrosActivos =
@@ -199,7 +219,7 @@ export default function Historial() {
 
           <select
             value={categoriaFiltro}
-            onChange={(e) => setCategoriaFiltro(e.target.value)}
+            onChange={(e) => handleCambiarCategoria(e.target.value)}
             aria-label="Filtrar por categoría"
             className="form-control filter-select"
           >

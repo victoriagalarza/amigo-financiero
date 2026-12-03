@@ -1240,6 +1240,53 @@ button:disabled {
   margin-bottom: 0;
 }
 
+.period-selector {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+
+.period-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.period-btn:hover {
+  color: var(--color-text);
+}
+
+.period-btn.active {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.reports-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.reports-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.section-subtitle-hint {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 .report-month-value {
   font-size: 1.35rem;
   color: var(--color-text);
@@ -1270,6 +1317,35 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.top-category-link {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.top-category-link:hover {
+  background-color: var(--color-bg);
+  border-color: var(--color-border);
+  transform: translateX(2px);
+}
+
+.top-category-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-category-pct {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.top-category-chevron {
+  color: var(--color-text-muted);
 }
 
 .top-category-row {
@@ -1313,6 +1389,50 @@ button:disabled {
   height: 100%;
   border-radius: 999px;
   transition: width 0.35s ease;
+}
+
+/* Consejos de tu Amigo Financiero */
+.advice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.advice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+}
+
+.advice-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.advice-exito {
+  background-color: var(--color-income-soft);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #166534;
+}
+
+.advice-alerta {
+  background-color: #FEF3C7;
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #92400E;
+}
+
+.advice-info {
+  background-color: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #1E40AF;
 }
 
 /* Página 404 */
@@ -1591,7 +1711,8 @@ button:disabled {
     grid-column: 1 / -1;
   }
 
-  .reports-main-grid {
+  .reports-main-grid,
+  .reports-charts-grid {
     grid-template-columns: 1fr;
   }
 }
