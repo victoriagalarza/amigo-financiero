@@ -1,0 +1,175 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { obtenerDatosEjemplo } from '../data/datosEjemplo';
+
+const STORAGE_MOVIMIENTOS_KEY = 'amigo_financiero_movimientos';
+const STORAGE_METAS_KEY = 'amigo_financiero_metas';
+
+const FinanzasContext = createContext(null);
+
+function leerStorage(clave, respaldo) {
+  try {
+    const guardado = localStorage.getItem(clave);
+    if (!guardado) return respaldo;
+    const parseado = JSON.parse(guardado);
+    return Array.isArray(parseado) ? parseado : respaldo;
+  } catch {
+    return respaldo;
+  }
+}
+
+export function FinanzasProvider({ children }) {
+  const [movimientos, setMovimientos] = useState(() => {
+    const ejemplo = obtenerDatosEjemplo().movimientos;
+    const guardado = leerStorage(STORAGE_MOVIMIENTOS_KEY, null);
+    return guardado && guardado.length > 0 ? guardado : ejemplo;
+  });
+
+  const [metas, setMetas] = useState(() => {
+    const ejemplo = obtenerDatosEjemplo().metas;
+    const guardado = leerStorage(STORAGE_METAS_KEY, null);
+    return guardado && guardado.length > 0 ? guardado : ejemplo;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_MOVIMIENTOS_KEY, JSON.stringify(movimientos));
+  }, [movimientos]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_METAS_KEY, JSON.stringify(metas));
+  }, [metas]);
+
+  const agregarMovimiento = (nuevoMovimiento) => {
+    const movimientoConId = {
+      ...nuevoMovimiento,
+      id: nuevoMovimiento.id || `mov-${Date.now()}`,
+      monto: Number(nuevoMovimiento.monto) || 0,
+    };
+    setMovimientos((prev) =>
+      [movimientoConId, ...prev].sort((a, b) => b.fecha.localeCompare(a.fecha))
+    );
+  };
+
+  const editarMovimiento = (id, datosActualizados) => {
+    setMovimientos((prev) =>
+      prev
+        .map((mov) =>
+          mov.id === id
+            ? {
+                ...mov,
+                ...datosActualizados,
+                id,
+                monto: Number(datosActualizados.monto ?? mov.monto) || 0,
+              }
+            : mov
+        )
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    );
+  };
+
+  const eliminarMovimiento = (id) => {
+    setMovimientos((prev) => prev.filter((mov) => mov.id !== id));
+  };
+
+  const agregarMeta = (nuevaMeta) => {
+    const metaConId = {
+      ...nuevaMeta,
+      id: nuevaMeta.id || `meta-${Date.now()}`,
+      montoObjetivo: Number(nuevaMeta.montoObjetivo) || 0,
+      montoAhorrado: Number(nuevaMeta.montoAhorrado) || 0,
+    };
+    setMetas((prev) => [...prev, metaConId]);
+  };
+
+  const abonarMeta = (id, monto) => {
+    const cantidad = Number(monto) || 0;
+    if (cantidad <= 0) return;
+    setMetas((prev) =>
+      prev.map((meta) =>
+        meta.id === id
+          ? {
+              ...meta,
+              montoAhorrado: meta.montoAhorrado + cantidad,
+            }
+          : meta
+      )
+    );
+  };
+
+  const eliminarMeta = (id) => {
+    setMetas((prev) => prev.filter((meta) => meta.id !== id));
+  };
+
+  const restablecerDatos = () => {
+    const { movimientos: movsEjemplo, metas: metasEjemplo } =
+      obtenerDatosEjemplo();
+    setMovimientos(movsEjemplo);
+    setMetas(metasEjemplo);
+    localStorage.setItem(STORAGE_MOVIMIENTOS_KEY, JSON.stringify(movsEjemplo));
+    localStorage.setItem(STORAGE_METAS_KEY, JSON.stringify(metasEjemplo));
+  };
+
+  const [prefijoMesActual] = useState(() => {
+    const hoy = new Date();
+    return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(
+      2,
+      '0'
+    )}`;
+  });
+
+  const resumen = useMemo(() => {
+
+    let totalIngresos = 0;
+    let totalGastos = 0;
+    let ingresosMesActual = 0;
+    let gastosMesActual = 0;
+
+    for (const mov of movimientos) {
+      const monto = Number(mov.monto) || 0;
+      const esMesActual =
+        typeof mov.fecha === 'string' && mov.fecha.startsWith(prefijoMesActual);
+
+      if (mov.tipo === 'ingreso') {
+        totalIngresos += monto;
+        if (esMesActual) ingresosMesActual += monto;
+      } else if (mov.tipo === 'gasto') {
+        totalGastos += monto;
+        if (esMesActual) gastosMesActual += monto;
+      }
+    }
+
+    return {
+      totalIngresos,
+      totalGastos,
+      balance: totalIngresos - totalGastos,
+      ingresosMesActual,
+      gastosMesActual,
+    };
+  }, [movimientos, prefijoMesActual]);
+
+  const value = {
+    movimientos,
+    metas,
+    ...resumen,
+    agregarMovimiento,
+    editarMovimiento,
+    eliminarMovimiento,
+    agregarMeta,
+    abonarMeta,
+    eliminarMeta,
+    restablecerDatos,
+  };
+
+  return (
+    <FinanzasContext.Provider value={value}>
+      {children}
+    </FinanzasContext.Provider>
+  );
+}
+
+export function useFinanzas() {
+  const context = useContext(FinanzasContext);
+  if (!context) {
+    throw new Error('useFinanzas debe usarse dentro de un FinanzasProvider');
+  }
+  return context;
+}
