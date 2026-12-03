@@ -7,6 +7,7 @@ import Historial from './pages/Historial';
 import DetalleMovimiento from './pages/DetalleMovimiento';
 import Metas from './pages/Metas';
 import Reportes from './pages/Reportes';
+import Ajustes from './pages/Ajustes';
 import NoEncontrado from './pages/NoEncontrado';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/movimiento/:id" element={<DetalleMovimiento />} />
             <Route path="/metas" element={<Metas />} />
             <Route path="/reportes" element={<Reportes />} />
+            <Route path="/ajustes" element={<Ajustes />} />
             <Route path="*" element={<NoEncontrado />} />
           </Route>
         </Routes>

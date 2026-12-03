@@ -1,8 +1,15 @@
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Info,
+  X,
+} from 'lucide-react';
 
 const ICONOS_TOAST = {
   exito: CheckCircle2,
   error: AlertCircle,
+  advertencia: AlertTriangle,
   info: Info,
 };
 
@@ -15,7 +22,7 @@ export default function Toast({ toast, onCerrar }) {
   return (
     <div
       className={`toast toast-${tipo}`}
-      role={tipo === 'error' ? 'alert' : 'status'}
+      role={tipo === 'error' || tipo === 'advertencia' ? 'alert' : 'status'}
       aria-live="polite"
     >
       <Icono size={20} className="toast-icon" aria-hidden="true" />

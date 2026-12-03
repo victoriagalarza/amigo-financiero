@@ -11,6 +11,8 @@ import Toast from '../components/Toast';
 
 const STORAGE_MOVIMIENTOS_KEY = 'amigo_financiero_movimientos';
 const STORAGE_METAS_KEY = 'amigo_financiero_metas';
+const STORAGE_NOMBRE_KEY = 'amigo_financiero_nombre';
+const STORAGE_PRESUPUESTO_KEY = 'amigo_financiero_presupuesto';
 
 const FinanzasContext = createContext(null);
 
@@ -36,6 +38,25 @@ export function FinanzasProvider({ children }) {
     const ejemplo = obtenerDatosEjemplo().metas;
     const guardado = leerStorage(STORAGE_METAS_KEY, null);
     return guardado !== null ? guardado : ejemplo;
+  });
+
+  const [nombreUsuario, setNombreUsuario] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_NOMBRE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [presupuestoMensual, setPresupuestoMensual] = useState(() => {
+    try {
+      const guardado = localStorage.getItem(STORAGE_PRESUPUESTO_KEY);
+      if (!guardado) return null;
+      const numero = Number(guardado);
+      return !Number.isNaN(numero) && numero > 0 ? numero : null;
+    } catch {
+      return null;
+    }
   });
 
   const [toast, setToast] = useState(null);
@@ -67,6 +88,21 @@ export function FinanzasProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_METAS_KEY, JSON.stringify(metas));
   }, [metas]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_NOMBRE_KEY, nombreUsuario);
+  }, [nombreUsuario]);
+
+  useEffect(() => {
+    if (presupuestoMensual && presupuestoMensual > 0) {
+      localStorage.setItem(
+        STORAGE_PRESUPUESTO_KEY,
+        String(presupuestoMensual)
+      );
+    } else {
+      localStorage.removeItem(STORAGE_PRESUPUESTO_KEY);
+    }
+  }, [presupuestoMensual]);
 
   const agregarMovimiento = (nuevoMovimiento) => {
     const movimientoConId = {
@@ -138,6 +174,32 @@ export function FinanzasProvider({ children }) {
     localStorage.setItem(STORAGE_METAS_KEY, JSON.stringify(metasEjemplo));
   };
 
+  const borrarTodosLosDatos = () => {
+    setMovimientos([]);
+    setMetas([]);
+    setNombreUsuario('');
+    setPresupuestoMensual(null);
+    localStorage.setItem(STORAGE_MOVIMIENTOS_KEY, JSON.stringify([]));
+    localStorage.setItem(STORAGE_METAS_KEY, JSON.stringify([]));
+    localStorage.removeItem(STORAGE_NOMBRE_KEY);
+    localStorage.removeItem(STORAGE_PRESUPUESTO_KEY);
+  };
+
+  const actualizarNombreUsuario = (nuevoNombre) => {
+    setNombreUsuario(String(nuevoNombre || '').trim());
+  };
+
+  const actualizarPresupuestoMensual = (nuevoPresupuesto) => {
+    if (nuevoPresupuesto === null || nuevoPresupuesto === '') {
+      setPresupuestoMensual(null);
+      return;
+    }
+    const numero = Number(nuevoPresupuesto);
+    setPresupuestoMensual(
+      !Number.isNaN(numero) && numero > 0 ? Number(numero.toFixed(2)) : null
+    );
+  };
+
   const [prefijoMesActual] = useState(() => {
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(
@@ -179,6 +241,8 @@ export function FinanzasProvider({ children }) {
   const value = {
     movimientos,
     metas,
+    nombreUsuario,
+    presupuestoMensual,
     ...resumen,
     agregarMovimiento,
     editarMovimiento,
@@ -187,6 +251,9 @@ export function FinanzasProvider({ children }) {
     abonarMeta,
     eliminarMeta,
     restablecerDatos,
+    borrarTodosLosDatos,
+    actualizarNombreUsuario,
+    actualizarPresupuestoMensual,
     mostrarToast,
   };
 

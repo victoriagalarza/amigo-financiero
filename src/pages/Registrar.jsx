@@ -31,8 +31,14 @@ function generarIdMovimiento() {
 
 function FormularioMovimiento({ movimientoInicial, esEdicion, fechaHoy }) {
   const navigate = useNavigate();
-  const { balance, agregarMovimiento, editarMovimiento, mostrarToast } =
-    useFinanzas();
+  const {
+    balance,
+    presupuestoMensual,
+    gastosMesActual,
+    agregarMovimiento,
+    editarMovimiento,
+    mostrarToast,
+  } = useFinanzas();
 
   const [tipo, setTipo] = useState(movimientoInicial?.tipo || 'gasto');
   const [monto, setMonto] = useState(
@@ -130,7 +136,38 @@ function FormularioMovimiento({ movimientoInicial, esEdicion, fechaHoy }) {
       });
     }
 
-    mostrarToast('Movimiento guardado correctamente', 'exito');
+    const prefijoMesActual = fechaHoy.slice(0, 7);
+    let gastosMesProyectados = gastosMesActual;
+    if (
+      esEdicion &&
+      movimientoInicial?.tipo === 'gasto' &&
+      typeof movimientoInicial.fecha === 'string' &&
+      movimientoInicial.fecha.startsWith(prefijoMesActual)
+    ) {
+      gastosMesProyectados -= Number(movimientoInicial.monto) || 0;
+    }
+    if (
+      datosMovimiento.tipo === 'gasto' &&
+      datosMovimiento.fecha.startsWith(prefijoMesActual)
+    ) {
+      gastosMesProyectados += datosMovimiento.monto;
+    }
+
+    if (
+      datosMovimiento.tipo === 'gasto' &&
+      datosMovimiento.fecha.startsWith(prefijoMesActual) &&
+      presupuestoMensual &&
+      presupuestoMensual > 0 &&
+      gastosMesProyectados > presupuestoMensual
+    ) {
+      mostrarToast(
+        'Movimiento guardado. ¡Atención! Superaste tu presupuesto mensual',
+        'advertencia'
+      );
+    } else {
+      mostrarToast('Movimiento guardado correctamente', 'exito');
+    }
+
     navigate('/historial');
   };
 

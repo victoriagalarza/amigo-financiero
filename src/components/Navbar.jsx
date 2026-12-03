@@ -5,6 +5,7 @@ import {
   History,
   Target,
   BarChart3,
+  Settings,
   Wallet,
 } from 'lucide-react';
 
@@ -14,6 +15,7 @@ const enlaces = [
   { to: '/historial', label: 'Historial', icono: History },
   { to: '/metas', label: 'Metas', icono: Target },
   { to: '/reportes', label: 'Reportes', icono: BarChart3 },
+  { to: '/ajustes', label: 'Ajustes', icono: Settings },
 ];
 
 export default function Navbar() {
